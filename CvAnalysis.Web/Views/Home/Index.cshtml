@@ -1,0 +1,300 @@
+﻿@model CvAnalysis.Web.Models.CVAnalysisViewModel
+
+@{
+    ViewData["Title"] = "CV Analiz Aracı";
+}
+
+@section Styles {
+    <style>
+        body {
+            background: #0f0f1a;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            padding: 60px 0 40px;
+            text-align: center;
+            border-bottom: 1px solid #1e3a5f;
+        }
+
+            .hero h1 {
+                font-size: 2.5rem;
+                font-weight: 700;
+                background: linear-gradient(90deg, #60a5fa, #a78bfa);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+
+            .hero p {
+                color: #94a3b8;
+            }
+
+        .main-card {
+            background: #1e1e2e;
+            border: 1px solid #2d2d44;
+            border-radius: 16px;
+            padding: 32px;
+            margin-top: 32px;
+        }
+
+        .upload-area {
+            border: 2px dashed #2d4a6e;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            background: #60a5fa;
+            transition: 0.2s;
+        }
+
+            .upload-area:hover {
+                border-color: #60a5fa;
+                background: #1a2744;
+            }
+
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            background: #161625;
+            border: 1px solid #2d2d44;
+            border-radius: 12px;
+            color: #e2e8f0;
+            padding: 16px;
+            margin-top: 10px;
+        }
+
+        .btn-analyze {
+            width: 100%;
+            padding: 14px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+            .btn-analyze:hover {
+                opacity: 0.9;
+            }
+
+        .result-card {
+            margin-top: 30px;
+            background: #161625; /* İçeriğin daha net okunması için biraz daha koyu */
+            border: 1px solid #2d2d44;
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .btn-copy {
+            background: #2d4a6e;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            float: right;
+            font-weight: 500;
+        }
+
+            .btn-copy:hover {
+                background: #3b82f6;
+            }
+
+        .error {
+            background: #2d1a1a;
+            color: #fca5a5;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #451a1a;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* --- YAPAY ZEKA ÇIKTISI (MARKDOWN) İÇİN ÖZEL CSS --- */
+        #resultBody {
+            line-height: 1.7;
+            font-size: 1.05rem;
+            color: #cbd5e1; /* Yazıları daha açık gri yaptık */
+        }
+
+            #resultBody h1, #resultBody h2, #resultBody h3 {
+                color: #a78bfa; /* Başlıklar mor tonlarında */
+                margin-top: 1.5em;
+                margin-bottom: 0.5em;
+                font-weight: 600;
+            }
+
+            #resultBody p {
+                margin-bottom: 1em;
+            }
+
+            #resultBody ul, #resultBody ol {
+                margin-left: 20px;
+                margin-bottom: 1em;
+            }
+
+            #resultBody ul {
+                list-style-type: disc;
+            }
+
+            #resultBody li {
+                margin-bottom: 0.5em;
+            }
+
+            #resultBody strong {
+                color: #60a5fa; /* Kalın yazılar mavi tonlarında */
+                font-weight: 700;
+            }
+
+        /* --- YÜKLENİYOR ANİMASYONU --- */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #60a5fa;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @@keyframes spin {
+            0%
+
+        {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+
+        }
+    </style>
+}
+
+<div class="hero">
+    <h1>CV Analiz Aracı</h1>
+    <p>Yapay zeka destekli CV değerlendirme sistemi</p>
+</div>
+
+<div class="container">
+    <div class="main-card">
+        <form id="analyzeForm" asp-action="Analyze" method="post" enctype="multipart/form-data">
+
+            <!-- FILE UPLOAD -->
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <div style="font-size: 1.5rem; color:#60a5fa">📄</div><br />
+                Dosya Yükle (PDF / Word)
+                <div id="fileName" style="margin-top:10px; color:#60a5fa; font-weight: 500;"></div>
+            </div>
+
+            <input type="file" id="fileInput" name="UploadedFile" accept=".pdf,.doc,.docx" />
+
+            <hr style="margin:25px 0; border-color:#2d2d44;" />
+
+            <!-- TEXT AREA -->
+            <label style="font-weight: 600; color: #94a3b8;">Veya CV Metnini Yapıştırın</label>
+            <textarea name="CVText" placeholder="CV metnini buraya yapıştır...">@Model.CVText</textarea>
+
+            <button type="submit" class="btn-analyze" id="analyzeBtn">
+                🔍 CV'yi Analiz Et
+            </button>
+
+        </form>
+
+        <!-- ERROR -->
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="error">
+                <strong>Hata:</strong> @Model.ErrorMessage
+            </div>
+        }
+
+        <!-- RESULT -->
+        @if (!string.IsNullOrEmpty(Model.AnalysisResult))
+        {
+            <div class="result-card" id="resultBox">
+                <button onclick="copyResult()" class="btn-copy">
+                    📋 Kopyala
+                </button>
+                <h3 style="color: #e2e8f0; font-size: 1.5rem; margin-bottom: 20px; border-bottom: 1px solid #2d2d44; padding-bottom: 10px;">Analiz Sonucu</h3>
+
+                <!-- Yapay zekadan gelen ham metni gizli bir alanda tutuyoruz -->
+                <div id="rawResult" style="display:none;">@Model.AnalysisResult</div>
+
+                <!-- İşlenmiş ve şık hale getirilmiş HTML buraya basılacak -->
+                <div id="resultBody"></div>
+            </div>
+        }
+
+    </div>
+</div>
+
+<!-- LOADING -->
+<div id="loadingOverlay" style="
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(15, 15, 26, 0.85); /* Arka planı siteyle uyumlu hale getirdik */
+    backdrop-filter: blur(4px);
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    color:white;
+    z-index: 9999;">
+    <div class="spinner"></div>
+    <h3 style="color: #60a5fa; font-weight: 600;">Yapay Zeka İK Uzmanı</h3>
+    <p style="color: #cbd5e1; margin-top: 5px;">CV'niz inceleniyor, lütfen bekleyin...</p>
+</div>
+
+@section Scripts {
+    <!-- Markdown formatını HTML'e çevirmek için Marked.js -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        // Dosya seçildiğinde adını göster
+        document.getElementById('fileInput').addEventListener('change', function () {
+            const name = this.files[0]?.name;
+            const el = document.getElementById('fileName');
+            if (name) {
+                el.textContent = "✓ Seçilen Dosya: " + name;
+            }
+        });
+
+        // Form gönderildiğinde yükleniyor ekranını aç
+        document.getElementById('analyzeForm').addEventListener('submit', function () {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('analyzeBtn').style.opacity = '0.7';
+        });
+
+        // Sayfa yüklendiğinde, eğer bir sonuç varsa onu Markdown'dan HTML'e çevir
+        document.addEventListener("DOMContentLoaded", function() {
+            const rawResult = document.getElementById('rawResult');
+            const resultBody = document.getElementById('resultBody');
+
+            if (rawResult && resultBody) {
+                // Yapay zeka metnini şık bir HTML formatına çevir
+                resultBody.innerHTML = marked.parse(rawResult.textContent || rawResult.innerText);
+            }
+        });
+
+        // Kopyalama fonksiyonu
+        function copyResult() {
+            const text = document.getElementById('resultBody')?.innerText;
+            if (text) {
+                navigator.clipboard.writeText(text);
+                alert("Analiz sonucu panoya kopyalandı!");
+            }
+        }
+    </script>
+}
